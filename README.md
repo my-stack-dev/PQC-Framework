@@ -46,3 +46,19 @@ See `docs/TOOL-REVIEW.md` for what was adopted or deferred from the 21 reference
 ## Test locally
 
 `python3 -m unittest -v test_workspace` tests the loopback backend (use `py` on Windows). From `comparison/`, `python3 -m unittest -v` and `node --test test_evidence.js` run the optional original comparator regression suites; Node is only needed for running its JavaScript test suite.
+
+## Diagram Presets and Adoption trends
+
+**Diagram Presets** adapts all eight navigation themes from [PQ-Proof](https://g1mn.github.io/pqproof/?lang=en#sec-flow); each step says whether it is available or upstream only. Two checks run entirely offline:
+
+- **Receipt digest:** select PQ-Proof `receipt.json` format 4 or 5 (up to 1 MiB). Recomputes the ID from the canonical JSON body excluding `receipt_id`. Does not check the artifact folder, recorded verdict, ruleset, or source authenticity. The bundled upstream test receipt is an example, not a new assessment.
+- **Known-answer public outputs:** import `pqc-public-kat-outputs-1` JSON, with `param`, `version` and `records` of numbered hex outputs. `examples/pq-proof/` contains two fixtures: NTRU+ 768 (2026-01; public key and ciphertext) and HAETAE mode 2 (1.2.0; public key and signature). Exact field sets are enforced; do not include secret keys, seeds, or shared secrets. Per-case matches only cover submitted public fields within the five pinned cases per set. No execution, official conformance, or full KAT support.
+
+**Adoption trends** accepts up to eight locally saved UTF-8 CSV/JSON files (16 MiB and 150,000 rows per file):
+
+- Quantum Aether [`datasets/top1000-pqc-latest.csv`](https://github.com/moncef00327-cloud/quantum-aether) export structure: exact header `domain,sector,grade,post_quantum_kex,key_exchange_group,tls_version,week`, unquoted fields only, one week per file. Compare row totals and ML-KEM counts; missing groups are unknown. The dataset has no address list or coverage of unreachable attempts; neither those nor unreported domains are inferred. Compare only weeks with sufficiently similar cohorts and methodology. Data source: Quantum Aether Observatory, CC BY 4.0 as stated in the supplied dataset notice; no source dataset is redistributed here.
+- Normalized `pqc-adoption-addresses-1` JSON: `schema`, `period` (`YYYY-Wnn`), `scope` (a stable label), `kind` (`imported` or `synthetic`), and `observations` (objects with `address_label` and `group`, `null` if unknown). Choose non-sensitive stable labels before import. Comparison uses retained labels only, separates new/missing/inconclusive observations, and does not expose labels in the aggregate export. The same scope label does not itself prove the measurement conditions were held constant.
+
+The pages can be opened from the local workspace or from disk beside their files. No network requests, scheduling, collection or runtime calls to upstream. Open-source credits: PQ-Proof (g1mn, MIT; supplied 0.14.0.dev0 snapshot), its KAT contributors (third-party notices), and Quantum Aether (moncef00327-cloud, MIT source and CC BY 4.0 datasets). See `notices/`. Full upstream source scanners, CBOM generation, automatic probes, full receipt-folder verification, and external audits are not included.
+
+Run `node --test test_presets.js test_trends.js` for the new tools' tests.

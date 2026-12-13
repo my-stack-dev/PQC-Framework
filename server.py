@@ -18,7 +18,13 @@ ASSETS = {'/': ('index.html', 'text/html'), '/workspace.css': ('workspace.css', 
           '/framework.html': ('framework.html', 'text/html'),
           '/framework.js': ('framework.js', 'text/javascript'),
           '/framework-data.js': ('framework-data.js', 'text/javascript'),
-          '/framework.css': ('framework.css', 'text/css')}
+          '/framework.css': ('framework.css', 'text/css'),
+          '/presets.html': ('presets.html', 'text/html'),
+          '/presets.js': ('presets.js', 'text/javascript'),
+          '/preset-data.js': ('preset-data.js', 'text/javascript'),
+          '/presets.css': ('presets.css', 'text/css'),
+          '/trends.html': ('trends.html', 'text/html'),
+          '/trends.js': ('trends.js', 'text/javascript')}
 for name, mime in [('index.html', 'text/html'), ('styles.css', 'text/css'), ('app.js', 'text/javascript'),
                    ('evidence.js', 'text/javascript'), ('groups.js', 'text/javascript'), ('demo.js', 'text/javascript')]:
     ASSETS['/comparison/' + name] = ('comparison/' + name, mime)

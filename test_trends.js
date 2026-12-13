@@ -1,0 +1,7 @@
+'use strict';
+const {test}=require('node:test');const assert=require('node:assert/strict');const {csv,normalized,summarize}=require('./trends');
+const h='domain,sector,grade,post_quantum_kex,key_exchange_group,tls_version,week\n';
+test('counts but does not imply address results or count missing groups as classical',()=>{const r=csv(h+'a.invalid,b,A,1,X25519MLKEM768,TLSv1.3,2026-W49\nb.invalid,b,C,0,,TLSv1.2,2026-W49');assert.deepEqual(r.totals,{classical:0,mlkem:1,unknown:1});assert.equal(summarize([r])[0].changes,null);});
+const w=(period,observations,scope='test')=>normalized(JSON.stringify({schema:'pqc-adoption-addresses-1',kind:'synthetic',scope,period,observations:observations.map(([address_label,group])=>({address_label,group}))}));
+test('compares retained labels and distinguishes missing and inconclusive',()=>{const [a,b]=summarize([w('2026-W49',[['a','X25519MLKEM768'],['b','X25519'],['q',null]]),w('2026-W48',[['a','X25519'],['b',null],['m','X25519']])]);assert.equal(a.changes,null);assert.deepEqual(b.changes,{retained:2,added:1,missing:1,to_mlkem:1,to_classical:0,unknown:1});assert.equal(b.entries,undefined);});
+test('rejects duplicate address labels and weeks, and conflicting scope',()=>{assert.throws(()=>w('2026-W49',[['a',null],['a','X25519']]),/duplicate/);const a=w('2026-W49',[['a',null]]);assert.throws(()=>summarize([a,a]),/one file/);assert.throws(()=>summarize([a,w('2026-W50',[['a',null]],'other')]),/same/);});

@@ -1,0 +1,10 @@
+'use strict';
+const {test}=require('node:test'); const assert=require('node:assert/strict'); const fs=require('node:fs');const p=require('./presets');
+const fixture=n=>fs.readFileSync('examples/pq-proof/'+n+'.json','utf8');
+test('known upstream receipt verifies without running upstream',async()=>assert.equal((await p.receipt(fixture('receipt-example'))).digest,'c60d511b0bb49a33793da88bae2e0cfefa6af0e37e264bf5ff4a718d759afde5'));
+test('modified verdict does not match the source digest',async()=>{const o=JSON.parse(fixture('receipt-example'));o.verdict='fail';await assert.rejects(p.receipt(JSON.stringify(o)),/does not match/);});
+test('strict canonical JSON parsing rejects duplicates, lone surrogates, and unrepresentable integers',()=>{assert.throws(()=>p.strictJSON('{"a":1,"\\u0061":2}'),/Duplicate/);assert.throws(()=>p.canonical('\ud800'),/Unicode/);assert.throws(()=>p.strictJSON('123456789123456789'),/Unrepresentable/);});
+test('pinned known-answer reference outputs match both sets',async()=>{for(const name of ['ntruplus-768','haetae-mode2']){const r=await p.kat(fixture(name));assert.equal(r.records.length,5);assert.ok(r.records.every(x=>x.match));}});
+test('wrong public output differs; secret field or unknown case rejected',async()=>{const o=JSON.parse(fixture('ntruplus-768'));o.records[0].ct='00';assert.equal((await p.kat(JSON.stringify(o))).records[0].match,false);o.records[0].sk='00';await assert.rejects(p.kat(JSON.stringify(o)),/named public fields/);delete o.records[0].sk;o.records[0].count=30;await assert.rejects(p.kat(JSON.stringify(o)),/outside/);});
+test('all eight workflows exist',()=>assert.equal(p.flows.length,8));
+test('format 5 canonical ID follows ECMAScript key ordering and number formatting',async()=>{const body={format:'pqc-proof receipt 1',format_version:5,verdict:'undecided','\ue000':1e-7,'\ud83d\ude00':1e-6};const s=p.canonical(body);assert.ok(s.indexOf('😀')<s.indexOf('\ue000'));assert.ok(s.includes('0.000001'));const receipt_id=require('node:crypto').createHash('sha256').update(s).digest('hex');assert.equal((await p.receipt(JSON.stringify({...body,receipt_id}))).version,5);});

@@ -1,4 +1,4 @@
-# QuantumReady 360 | Architecture
+# PostQuantumComputerReady 360 | Architecture
 
 ## Implemented, offline
 

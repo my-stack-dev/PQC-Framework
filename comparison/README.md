@@ -1,6 +1,6 @@
-# QuantumReady 360 v0.2
+# PostQuantumComputerReady 360 | Offline comparison
 
-Local, offline TLS 1.3 evidence comparison, built from the supplied QuantumReady 360 v0.1 prototype. This build keeps the local dashboard and Python evidence-integrity workflow. It replaces the old live TLS assessment route with file import and before/after comparison. No endpoint scanning, external requests, background collection, OpenSSL execution, or cloud services are included. The original ZIP was not changed.
+Local, offline TLS 1.3 evidence comparison, built from the supplied v0.1 prototype. This build keeps the local dashboard and Python evidence-integrity workflow. It replaces the old live TLS assessment route with file import and before/after comparison. No endpoint scanning, external requests, background collection, OpenSSL execution, or cloud services are included. The original ZIP was not changed.
 
 ## Start here
 
@@ -43,7 +43,7 @@ The CLI and browser use SHA-256 over the same compact JSON payload with sorted k
 ## How results are decided
 
 - Coverage is relative to the union of observed contexts, not the whole network. Matching path and vantage is reported separately from matching the full context including client offer and certificate trust profile. Changing these settings creates unmatched contexts.
-- A conclusive context comparison requires a completed TLS 1.3 handshake, verified reported trust and a recognised explicit group in both snapshots. The only hybrid group classified by this build is `X25519MLKEM768`. Unknown labels and incomplete evidence stay inconclusive. An observed classical group does not prove hybrid support is absent.
+- A conclusive context comparison requires a completed TLS 1.3 handshake, verified reported trust and a recognised explicit group in both snapshots. Policy `qr-tls-groups-2` recognises the three RFC 10024 hybrid groups, three registered pure ML-KEM group names and explicitly lists obsolete Kyber draft names. Obsolete and unclassified names stay inconclusive. The exact reported name is preserved. An observed classical group does not prove hybrid support is absent.
 - An observed hybrid group says nothing here about PQC CertificateVerify signatures, certificate-chain signature algorithms, algorithm conformance or deployment outside the compared contexts. This app makes no enterprise readiness, validation, or compliance claim.
 
 ## What is implemented

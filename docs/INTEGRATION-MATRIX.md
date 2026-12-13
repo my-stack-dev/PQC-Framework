@@ -1,6 +1,6 @@
-# QuantumReady 360 | GitHub Repository Integration Matrix
+# PostQuantumComputerReady 360 | GitHub Repository Integration Matrix
 
-Version 1.0 | 2026-12-13. Status values and metadata were checked against each repository's public page on 2026-12-13. Star counts change daily and are included only as a rough maturity signal. Every entry is a candidate integration; inclusion here is not an endorsement and not a claim that the tool is bundled, executed or validated by QuantumReady 360.
+Version 1.0 | 2026-12-13. Status values and metadata were checked against each repository's public page on 2026-12-13. Star counts change daily and are included only as a rough maturity signal. Every entry is a candidate integration; inclusion here is not an endorsement and not a claim that the tool is bundled, executed or validated by PostQuantumComputerReady 360.
 
 Maturity scale: **High** (broad adoption, years of maintenance), **Medium** (maintained, smaller user base), **Low** (new, small or single-author project), **Reference** (specification or methodology, not runnable tooling).
 

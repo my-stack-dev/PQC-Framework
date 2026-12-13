@@ -9,6 +9,7 @@ ROUTES = {
     '/index.html': ('index.html','text/html; charset=utf-8'),
     '/styles.css': ('styles.css','text/css; charset=utf-8'),
     '/evidence.js': ('evidence.js','text/javascript; charset=utf-8'),
+    '/groups.js': ('groups.js','text/javascript; charset=utf-8'),
     '/app.js': ('app.js','text/javascript; charset=utf-8'),
     '/demo.js': ('demo.js','text/javascript; charset=utf-8'),
 }
@@ -38,7 +39,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     with HTTPServer(('127.0.0.1',8765), Handler) as server:
-        print('QuantumReady 360: http://127.0.0.1:8765 (optional local viewer)', flush=True)
+        print('PostQuantumComputerReady 360: http://127.0.0.1:8765 (optional local viewer)', flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

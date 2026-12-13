@@ -1,4 +1,4 @@
-"""QuantumReady 360 local evidence workspace; Python 3.10+, no packages."""
+"""PostQuantumComputerReady 360 local evidence workspace; Python 3.10+, no packages."""
 import argparse
 from contextlib import closing
 from datetime import datetime, timezone
@@ -15,10 +15,10 @@ ROOT = Path(__file__).resolve().parent
 ASSETS = {'/': ('index.html', 'text/html'), '/workspace.css': ('workspace.css', 'text/css'),
           '/workspace.js': ('workspace.js', 'text/javascript')}
 for name, mime in [('index.html', 'text/html'), ('styles.css', 'text/css'), ('app.js', 'text/javascript'),
-                   ('evidence.js', 'text/javascript'), ('demo.js', 'text/javascript')]:
+                   ('evidence.js', 'text/javascript'), ('groups.js', 'text/javascript'), ('demo.js', 'text/javascript')]:
     ASSETS['/comparison/' + name] = ('comparison/' + name, mime)
-POLICY = 'qr-tls-review-1'
-CLASSICAL = {'X25519', 'X448', 'secp256r1', 'secp384r1', 'secp521r1', 'prime256v1', 'P-256', 'P-384', 'P-521', 'ffdhe2048', 'ffdhe3072', 'ffdhe4096', 'ffdhe6144', 'ffdhe8192'}
+# One bundled taxonomy, shared with the direct-from-disk comparator.
+GROUPS = json.JSONDecoder().raw_decode((ROOT / 'comparison/groups.js').read_text(encoding='utf-8').split('const QR_GROUPS = ', 1)[1])[0]
 NOTICE = 'Imported claims are not independently verified. The digest does not establish who collected the evidence.'
 
 
@@ -26,10 +26,23 @@ def summarize(snapshot):
     rows = []
     for item in snapshot['observations']:
         group = item['group']
-        kind = ('Hybrid' if group == 'X25519MLKEM768' else 'Classical' if group in CLASSICAL else 'Unclassified')
-        conclusive = item['handshake'] == 'tls13_complete' and item['trust'] == 'verified' and kind != 'Unclassified'
-        rows.append({**item, 'group_class': kind, 'assessment': kind if conclusive else 'Inconclusive'})
-    return {'policy': POLICY, 'total': len(rows), 'conclusive': sum(r['assessment'] != 'Inconclusive' for r in rows), 'rows': rows}
+        group_id = next((key for key, entry in GROUPS['classes'].items() if group in entry['names']), 'unknown')
+        label = GROUPS['classes'].get(group_id, {}).get('label', 'Unclassified group')
+        if item['handshake'] != 'tls13_complete':
+            reason = 'incomplete_handshake'
+        elif item['trust'] != 'verified':
+            reason = 'untrusted_peer'
+        elif group_id == 'legacy':
+            reason = 'legacy_group'
+        elif group_id == 'unknown':
+            reason = 'unclassified_group'
+        else:
+            reason = 'conclusive'
+        rows.append({**item, 'group_class': label, 'group_class_id': group_id,
+                     'assessment': label if reason == 'conclusive' else 'Inconclusive',
+                     'reason': reason, 'next_step': GROUPS['reasons'][reason]})
+    return {'policy': GROUPS['policy'], 'total': len(rows), 'conclusive': sum(r['reason'] == 'conclusive' for r in rows),
+            'not_assessed': GROUPS['not_assessed'], 'rows': rows}
 
 
 class Server(HTTPServer):
@@ -95,15 +108,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.reject(404, 'Not found.')
         digest, mode = match.groups()
         with closing(self.server.connect()) as con:
-            found = con.execute('SELECT package FROM saved WHERE sha256=?', (digest,)).fetchone()
+            found = con.execute('SELECT package, saved_at FROM saved WHERE sha256=?', (digest,)).fetchone()
         if not found:
             return self.reject(404, 'Snapshot not found.')
         package = verify.parse(found[0])
         snapshot, _ = verify.unpack(package)
-        label = f'qr360-{snapshot["kind"]}-{digest[:12]}'
+        label = f'postquantumcomputerready-360-{snapshot["kind"]}-{digest[:12]}'
         if mode == 'source':
             return self.as_json(200, package, label + '-source.json')
-        result = {'schema': 'qr-snapshot-review-1', 'source_sha256': digest, 'notice': NOTICE,
+        result = {'schema': 'qr-snapshot-review-1', 'source_sha256': digest, 'saved_at': found[1], 'notice': NOTICE,
                   **{k: snapshot[k] for k in ('kind', 'target', 'captured_at', 'source')}, **summarize(snapshot)}
         return self.as_json(200, result, label + '-review.json' if mode == 'review' else None)
 

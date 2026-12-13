@@ -15,7 +15,7 @@ async function renderHistory() {
   rows.forEach(row => {
     const card = el('article','','card'), button = el('button','Review snapshot');
     button.addEventListener('click', () => detail(row.sha256).catch(e => $('feedback').textContent=e.message));
-    card.append(el('span',kind(row.kind),'badge '+row.kind),el('h3',row.target),el('p',`${row.conclusive}/${row.total} conclusive contexts`),el('p',`Captured ${row.captured_at}`),button);
+    card.append(el('span',kind(row.kind),'badge '+row.kind),el('h3',row.target),el('p',`${row.conclusive}/${row.total} conclusive contexts`),el('p',`Capture time (reported): ${row.captured_at}`),button);
     items.append(card);
   });
 }
@@ -23,6 +23,8 @@ async function detail(digest) {
   const root = '/api/history/' + digest, row = await api(root);
   $('detail-title').textContent = kind(row.kind) + ': ' + row.target;
   $('detail-summary').textContent = `${row.conclusive}/${row.total} conclusive contexts · ${row.policy}. ${row.notice}`;
+  $('provenance').textContent = `Source (reported): ${row.source} | Capture time (reported): ${row.captured_at} | Saved locally: ${row.saved_at} | Source SHA-256: ${row.source_sha256}`;
+  $('scope').replaceChildren(...row.not_assessed.map(s => el('li',s)));
   $('exports').replaceChildren();
   for (const [name,label] of [['source','Download sealed snapshot'],['review','Download review JSON']]) {
     const link = el('a',label,'btn'); link.href = root + '/' + name + '.json'; $('exports').append(link);
@@ -31,8 +33,8 @@ async function detail(digest) {
   for (const context of row.rows) {
     const card = el('article','','card');
     card.append(el('h3',context.path),el('p',`${context.vantage} · ${context.offer} · ${context.trust_profile}`),
-      el('p',`Group: ${context.group || 'Not reported'} (${context.group_class})`),el('p',`Certificate trust: ${context.trust}`),
-      el('p',`TLS observation: ${context.handshake}`),el('p',`Context result: ${context.assessment}`));
+      el('p',`Group: ${context.group || 'Not reported'} (${context.group_class})`),el('p',`Certificate trust (reported): ${context.trust}`),
+      el('p',`TLS observation: ${context.handshake}`),el('p',`Context result: ${context.assessment}`),el('p',`Next step: ${context.next_step}`));
     $('observations').append(card);
   }
   $('detail').hidden=false; $('detail').focus();

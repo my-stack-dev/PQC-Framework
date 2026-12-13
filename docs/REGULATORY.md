@@ -1,4 +1,4 @@
-# QuantumReady 360: PROJECT PQC: Financial Regulatory Intelligence Design
+# PostQuantumComputerReady 360: PROJECT PQC: Financial Regulatory Intelligence Design
 
 Version 1.0: 2026-12-13. Source: the user's PROJECT PQC document received 2026-12-13 (kept in project records). This document designs the regulatory data model into the platform architecture now so jurisdiction profiles slot in later phases without rework. Phase 1 code does not implement these modules; the schema-level foundations are marked where they exist.
 

@@ -1,4 +1,4 @@
-# QuantumReady 360 | Product scope
+# PostQuantumComputerReady 360 | Product scope
 
 The product goal is to help teams inventory cryptography, review migration evidence and organise remediation. The delivered milestone is a single-user offline evidence workspace built on the v0.2 before-and-after comparator, following the request to work offline. It is not the original live-checker milestone or production SaaS.
 

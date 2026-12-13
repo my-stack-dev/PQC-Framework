@@ -1,4 +1,4 @@
-# QuantumReady 360 | Threat model
+# PostQuantumComputerReady 360 | Threat model
 
 | Risk | Current protection | Residual risk |
 |---|---|---|

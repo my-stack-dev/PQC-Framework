@@ -69,3 +69,29 @@ test('noncanonical byte stream and oversize file fail even when valid-looking',a
   await assert.rejects(QR.unpack(JSON.stringify({canonical,sha256})),/canonical format/);
   await assert.rejects(QR.unpack(' '.repeat(QR.MAX+1)),/256 KiB/);
 });
+
+test('primary-source taxonomy distinguishes standardized hybrid, registered pure and obsolete draft', async () => {
+  for (const [group, expected] of Object.entries({X25519MLKEM768:'hybrid',SecP256r1MLKEM768:'hybrid',SecP384r1MLKEM1024:'hybrid',MLKEM512:'pure',MLKEM768:'pure',MLKEM1024:'pure',X25519Kyber768Draft00:'legacy',SecP256r1Kyber768Draft00:'legacy'})) {
+    const b=raw('after'); b.observations[0].group=group;
+    const result=await pair(undefined,b);
+    assert.equal(QR.classify(group),expected);
+    assert.equal(result.policy,'qr-tls-groups-2');
+    assert.ok(result.not_assessed.includes('TLS CertificateVerify signature'));
+    assert.equal(result.rows[0].reason,expected==='legacy'?'legacy_group':'conclusive');
+  }
+});
+test('reason codes distinguish trust and path coverage',async () => {
+  const result=await pair();
+  assert.equal(result.rows[1].reason,'untrusted_peer');
+  assert.equal(result.rows[2].reason,'missing_context');
+  assert.ok(result.rows[1].next_step.includes('hostname'));
+});
+test('migration summary separates a return to classical from missing evidence', async () => {
+  const a=raw('before'), b=raw('after');
+  a.observations[0].group='MLKEM768'; b.observations[0].group='X25519';
+  const r=await pair(a,b);
+  assert.equal(r.changes.mlkem_to_classical,1);
+  assert.equal(r.changes.classical_to_mlkem,0);
+  assert.equal(r.changes.inconclusive,2);
+  assert.equal(r.rows[0].change,'mlkem_to_classical');
+});

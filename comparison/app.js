@@ -28,25 +28,29 @@ function observation(title,x) {
   const n = element('div',undefined,'obs'); n.append(element('strong',title));
   if (!x) { n.append(element('p','No observation in this snapshot.')); return n; }
   const d = element('dl');
-  for (const [k,v] of [['Handshake', x.handshake === 'tls13_complete' ? 'TLS 1.3 complete' : 'Inconclusive'],['Group',x.group ?? 'Not reported'],['Cert trust',trust[x.trust]]]) d.append(element('dt',k),element('dd',v));
+  for (const [k,v] of [['Handshake', x.handshake === 'tls13_complete' ? 'TLS 1.3 complete' : 'Inconclusive'],['Group',x.group ? `${x.group} (${QR.label(QR.classify(x.group))})` : 'Not reported'],['Cert trust',trust[x.trust]]]) d.append(element('dt',k),element('dd',v));
   n.append(d); return n;
 }
 function render() {
   const summary = $('summary'), counts = $('counts'), rows = $('rows');
-  counts.replaceChildren(); rows.replaceChildren(); counts.hidden = true; $('export').hidden=true;
+  counts.replaceChildren(); rows.replaceChildren(); counts.hidden = true; $('export').hidden=true; $('boundary').hidden=true;
   result = QR.compare(entries.before,entries.after);
   if (result.error) { summary.textContent = result.error; summary.className = entries.before && entries.after ? 'note error' : 'note'; return; }
   const r = result;
   summary.textContent = (r.kind === 'synthetic' ? 'SYNTHETIC DEMO · Nothing was measured. ' : 'IMPORTED EVIDENCE · Collector claims, not re-verified here. ') + r.target;
   summary.className = 'note state';
+  summary.textContent += ` | ${r.changes.classical_to_mlkem} classical to ML-KEM · ${r.changes.mlkem_to_classical} ML-KEM to classical · ${r.changes.inconclusive} inconclusive`;
   for (const [num,label] of [[`${r.matchedPaths}/${r.paths}`,'Path + vantage in both snapshots'],[`${r.matched}/${r.total}`,'Matched observation contexts'],[`${r.complete}/${r.total}`,'Conclusive context comparisons']]) {
     const n = element('div',undefined,'metric'); n.append(element('strong',num),element('span',label)); counts.append(n);
   }
-  counts.hidden=false; $('export').hidden=false;
+  counts.hidden=false; $('export').hidden=false; $('boundary').hidden=false;
+  $('basis').textContent = `Policy ${r.policy}. Denominator: union of recorded contexts, not the whole network. Capture times and source labels are reported, not independently verified.`;
+  $('unmeasured').replaceChildren(...r.not_assessed.map(s => element('li',s)));
   for (const x of r.rows) {
     const c = x.context;
     const card = element('article',undefined,'row');
     card.append(element('h3',`${c.path} · ${c.vantage}`),element('p',`Offer: ${c.offer} | Trust profile: ${c.trust_profile}`,'context'),element('p',x.summary,'verdict ' + (x.state === 'inconclusive' ? 'warn' : '')));
+    if (x.state === 'inconclusive') card.append(element('p',`Next step: ${x.next_step}`,'context'));
     const pair = element('div',undefined,'observations'); pair.append(observation('Before',x.before),observation('After',x.after)); card.append(pair); rows.append(card);
   }
 }
@@ -73,9 +77,10 @@ $('export').addEventListener('click',() => {
   const data = {
     schema:'qr-tls-comparison-1', before_sha256:entries.before.digest, after_sha256:entries.after.digest,
     before_capture:entries.before.data.captured_at, after_capture:entries.after.data.captured_at,
+    before_source:entries.before.data.source, after_source:entries.after.data.source,
     note:'Imported claims only. SHA-256 does not establish authenticity. Not a compliance or estate-wide readiness verdict.', ...result
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
-  const link=element('a'); link.href=url; link.download=`quantumready-${result.kind}-comparison.json`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const link=element('a'); link.href=url; link.download=`postquantumcomputerready-360-${result.kind}-comparison.json`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 render();

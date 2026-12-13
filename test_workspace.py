@@ -61,6 +61,16 @@ class Workspace(unittest.TestCase):
             self.assertEqual(self.call('POST','/api/import',body,**{'X-QR-Workspace':'1'})[0],code)
         self.assertEqual(self.call('GET','/api/history')[1],[])
 
+    def test_review_export_has_provenance_reason_and_scope(self):
+        body = self.call('POST','/api/demo', **{'X-QR-Workspace':'1'})[1]
+        rev = self.call('GET','/api/history/'+body['saved'][1]+'/review.json')[1]
+        self.assertEqual(rev['policy'], 'qr-tls-groups-2')
+        self.assertEqual(rev['source_sha256'],body['saved'][1])
+        self.assertIn('saved_at', rev)
+        self.assertIn('TLS CertificateVerify signature',rev['not_assessed'])
+        self.assertEqual(rev['rows'][1]['reason'],'untrusted_peer')
+        self.assertEqual(rev['rows'][1]['group_class_id'],'hybrid')
+
     def test_no_scan_routes_and_local_boundary(self):
         self.assertEqual(self.call('POST','/api/assessments',b'{}',**{'X-QR-Workspace':'1'})[0],404)
         self.assertEqual(self.call('POST','/api/demo')[0],403)

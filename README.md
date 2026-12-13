@@ -1,4 +1,4 @@
-# QuantumReady 360 | Offline Evidence Workspace
+# PostQuantumComputerReady 360 | Offline Evidence Workspace
 
 **Discover. Evaluate. Verify. Migrate.**
 
@@ -26,7 +26,7 @@ This is a single-user local workspace. Do not forward its port or run it as a sh
 
 SHA-256 checks consistency against the included digest; anyone who rewrites a file can compute a new digest. It does not authenticate the collector, independently establish peer trust, or prove the data was measured. Group, certificate trust, and coverage are separate. No enterprise readiness score or compliance verdict is generated. There is no claim of RFC 8785 canonicalisation for this format.
 
-See `docs/` for scope, the design and threat model, the repository review, and the PROJECT PQC regulatory design. These are not implemented cloud or regulatory capabilities.
+See `docs/TOOL-REVIEW.md` for what was adopted or deferred from the 21 reference pages. See `docs/` for scope, the design and threat model, the repository review, and the PROJECT PQC regulatory design. These are not implemented cloud or regulatory capabilities.
 
 ## Test locally
 

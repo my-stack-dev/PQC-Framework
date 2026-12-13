@@ -1,4 +1,5 @@
 'use strict';
+const groupRegistry = typeof module !== 'undefined' ? require('./groups.js') : QR_GROUPS;
 const QR = (() => {
   const MAX = 256 * 1024;
   const schema = 'qr-tls-snapshot-1';
@@ -57,14 +58,21 @@ const QR = (() => {
     if (canonical(o) !== p.canonical) throw Error('Payload is not in the required canonical format.');
     return {legacy:false,data:o,digest:p.sha256};
   }
-  const classify = group => group === 'X25519MLKEM768' ? 'hybrid' : ['X25519','X448','secp256r1','secp384r1','secp521r1','prime256v1','P-256','P-384','P-521','ffdhe2048','ffdhe3072','ffdhe4096','ffdhe6144','ffdhe8192'].includes(group) ? 'classical' : 'unknown';
+  const classify = group => Object.keys(groupRegistry.classes).find(k => groupRegistry.classes[k].names.includes(group)) || 'unknown';
+  const label = k => groupRegistry.classes[k]?.label || 'Unclassified group';
   function verdict(a,b) {
-    if (!a || !b) return ['inconclusive','Inconclusive: context missing from one snapshot.'];
-    if ([a,b].some(o => o.trust !== 'verified' || o.handshake !== 'tls13_complete')) return ['inconclusive','Inconclusive: both snapshots need a completed TLS 1.3 handshake and verified certificate trust.'];
+    if (!a || !b) return ['inconclusive','Inconclusive: context missing from one snapshot.','missing_context'];
+    if ([a,b].some(o => o.handshake !== 'tls13_complete')) return ['inconclusive','Inconclusive: TLS 1.3 did not complete in both snapshots.','incomplete_handshake'];
+    if ([a,b].some(o => o.trust !== 'verified')) return ['inconclusive','Inconclusive: certificate trust was not reported verified in both snapshots.','untrusted_peer'];
     const x = classify(a.group), y = classify(b.group);
-    if ([x,y].includes('unknown')) return ['inconclusive','Inconclusive: negotiated group is missing or not classified by this build.'];
-    if (x !== y) return ['complete', `${x === 'classical' ? 'Classical to hybrid observed' : 'Hybrid to classical observed'} on this context.`];
-    return ['complete', `Authenticated ${y} group observed in both snapshots.`];
+    if ([x,y].includes('legacy')) return ['inconclusive','Inconclusive for current ML-KEM: obsolete Kyber draft group reported.','legacy_group'];
+    if ([x,y].includes('unknown')) return ['inconclusive','Inconclusive: negotiated group is missing or not classified by this build.','unclassified_group'];
+    if (x !== y) {
+      const names = {classical:'classical',hybrid:'hybrid',pure:'pure ML-KEM'};
+      const first = names[x][0].toUpperCase() + names[x].slice(1);
+      return ['complete', `${first} to ${names[y]} observed on this context.`,'conclusive'];
+    }
+    return ['complete', a.group === b.group ? `Same reported group: ${b.group}.` : `Reported group changed within ${label(y)}.`, 'conclusive'];
   }
   function compare(a,b) {
     if (!a || !b) return {error:'Load one before snapshot and one after snapshot to compare.'};
@@ -80,15 +88,24 @@ const QR = (() => {
     const paths = new Set([...pathsBefore, ...pathsAfter]);
     const matchedPaths = [...pathsBefore].filter(k => pathsAfter.has(k)).length;
     let matched = 0, complete = 0;
+    const changes = {classical_to_mlkem:0,mlkem_to_classical:0,within_class_or_mlkem_mode:0,unchanged_group:0,inconclusive:0};
     const rows = Array.from(union, k => {
       const before = start.get(k), after = end.get(k), context = before || after;
       if (before && after) matched++;
-      const [state, summary] = verdict(before,after);
-      if (state === 'complete') complete++;
-      return {context,before,after,state,summary};
+      const [state, summary, reason] = verdict(before,after);
+      let change = 'inconclusive';
+      if (state === 'complete') {
+        complete++;
+        if (before.group === after.group) change = 'unchanged_group';
+        else if (classify(before.group) === 'classical' && classify(after.group) !== 'classical') change = 'classical_to_mlkem';
+        else if (classify(after.group) === 'classical' && classify(before.group) !== 'classical') change = 'mlkem_to_classical';
+        else change = 'within_class_or_mlkem_mode';
+      }
+      changes[change]++;
+      return {context,before,after,state,summary,reason,change,next_step:groupRegistry.reasons[reason]};
     });
-    return {target:x.target,kind:x.kind,rows,matched,total:union.size,paths:paths.size,matchedPaths,complete};
+    return {target:x.target,kind:x.kind,policy:groupRegistry.policy,not_assessed:groupRegistry.not_assessed,changes,rows,matched,total:union.size,paths:paths.size,matchedPaths,complete};
   }
-  return {MAX,canonical,pack,unpack,compare,classify,validate};
+  return {MAX,canonical,pack,unpack,compare,classify,label,validate};
 })();
 if (typeof module !== 'undefined') module.exports = QR;

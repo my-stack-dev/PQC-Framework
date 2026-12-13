@@ -1,0 +1,4 @@
+{
+  "canonical": "{\"captured_at\":\"2026-11-12T09:00:00Z\",\"kind\":\"synthetic\",\"observations\":[{\"group\":\"X25519\",\"handshake\":\"tls13_complete\",\"offer\":\"default-policy-A\",\"path\":\"Primary ingress\",\"trust\":\"verified\",\"trust_profile\":\"fixture-root-A\",\"vantage\":\"Lab A\"},{\"group\":\"X25519\",\"handshake\":\"tls13_complete\",\"offer\":\"default-policy-A\",\"path\":\"Partner gateway\",\"trust\":\"failed\",\"trust_profile\":\"fixture-root-A\",\"vantage\":\"Lab B\"}],\"schema\":\"qr-tls-snapshot-1\",\"source\":\"Bundled synthetic TLS migration fixture\",\"target\":\"payments.example.invalid\"}",
+  "sha256": "cd1556b158372724447e77339adea751028058e375976a97dad62c74f1fffed9"
+}

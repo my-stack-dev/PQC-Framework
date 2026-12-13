@@ -1,0 +1,27 @@
+{
+  "schema": "qr-tls-snapshot-1",
+  "kind": "synthetic",
+  "target": "payments.example.invalid",
+  "source": "Bundled synthetic TLS migration fixture",
+  "captured_at": "2026-11-12T09:00:00Z",
+  "observations": [
+    {
+      "path": "Primary ingress",
+      "vantage": "Lab A",
+      "offer": "default-policy-A",
+      "trust_profile": "fixture-root-A",
+      "handshake": "tls13_complete",
+      "group": "X25519MLKEM768",
+      "trust": "verified"
+    },
+    {
+      "path": "Partner gateway",
+      "vantage": "Lab B",
+      "offer": "default-policy-A",
+      "trust_profile": "fixture-root-A",
+      "handshake": "tls13_complete",
+      "group": "X25519MLKEM768",
+      "trust": "failed"
+    }
+  ]
+}

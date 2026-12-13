@@ -1,0 +1,12 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {evaluate,parseBrief,scope,PROFILES,SOURCES}=require('./framework.js');
+const endpoint='ssh://test.example.invalid';
+const report={schema:'pqc-endpoint-evidence-1',kind:'synthetic',host:'test.example.invalid',port:22,protocol:'SSH',captured_at:'2026-12-13T00:00:00Z',source:'test only',source_version:'1',version:'SSH 2.0',offered_key_exchange:['mlkem768x25519-sha256','curve25519-sha256'],negotiated_key_exchange:'curve25519-sha256',cipher:'chacha20-poly1305@openssh.com',peer_verification:'verified'};
+test('offered hybrid never overrides negotiated classical',()=>assert.match(evaluate(report,endpoint).category,/Classical/));
+test('unverified SSH stays inconclusive',()=>assert.equal(evaluate({...report,peer_verification:'unknown',negotiated_key_exchange:'mlkem768x25519-sha256'},endpoint).authenticated_conclusion,'Inconclusive'));
+test('mismatched scope, credentials, private fields and non UTC fail',()=>{for(const bad of ['ssh://other.invalid',endpoint+':2222'])assert.throws(()=>evaluate(report,bad),/does not match/);assert.throws(()=>scope('ssh://u:p@example.com'));assert.throws(()=>evaluate({...report,secret:'x'},endpoint),/schema/);assert.throws(()=>evaluate({...report,captured_at:'2026-02-30T00:00:00Z'},endpoint),/UTC/);});
+test('OpenSSL brief captures explicit negotiated group but not peer verification',()=>{const s='CONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nVerification: OK\nNegotiated TLS1.3 group: X25519MLKEM768';const label='https://test.example.invalid';const r=parseBrief(s,label,report.captured_at,'3.5');assert.equal(r.negotiated_key_exchange,'X25519MLKEM768');assert.equal(r.peer_verification,'unknown');assert.equal(evaluate(r,label).authenticated_conclusion,'Inconclusive');assert.equal(parseBrief(s.replace(/\nNegotiated.*/,''),label,report.captured_at,'3.5').negotiated_key_exchange,null);});
+test('financial profiles point to official sources',()=>{assert.equal(PROFILES.length,3);for(const p of PROFILES) assert.match(SOURCES[p[1]][2],/^https:/);});
+test('legacy warnings follow recorded signals, not unmeasured offers',()=>{const r=evaluate({...report,negotiated_key_exchange:'diffie-hellman-group1-sha1',cipher:'3des-cbc'},endpoint);assert.equal(r.warnings.length,2);assert.equal(r.authenticated_conclusion,'Inconclusive');});

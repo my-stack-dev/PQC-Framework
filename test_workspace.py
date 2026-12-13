@@ -71,6 +71,17 @@ class Workspace(unittest.TestCase):
         self.assertEqual(rev['rows'][1]['reason'],'untrusted_peer')
         self.assertEqual(rev['rows'][1]['group_class_id'],'hybrid')
 
+    def test_map_is_linked_from_both_views(self):
+        for view in ('/', '/comparison/index.html'):
+            code, page = self.call('GET', view)
+            self.assertEqual(code, 200)
+            self.assertIn(b'application-map.html', page)
+        code, page = self.call('GET', '/application-map.html')
+        self.assertEqual(code, 200)
+        self.assertIn(b'Menu &amp; control index', page)
+        self.assertIn(b'Offline boundary', page)
+        self.assertNotIn(b'<script', page)
+
     def test_no_scan_routes_and_local_boundary(self):
         self.assertEqual(self.call('POST','/api/assessments',b'{}',**{'X-QR-Workspace':'1'})[0],404)
         self.assertEqual(self.call('POST','/api/demo')[0],403)

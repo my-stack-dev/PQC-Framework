@@ -13,7 +13,12 @@ from comparison import verify
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = {'/': ('index.html', 'text/html'), '/workspace.css': ('workspace.css', 'text/css'),
-          '/workspace.js': ('workspace.js', 'text/javascript')}
+          '/workspace.js': ('workspace.js', 'text/javascript'),
+          '/application-map.html': ('application-map.html', 'text/html'),
+          '/framework.html': ('framework.html', 'text/html'),
+          '/framework.js': ('framework.js', 'text/javascript'),
+          '/framework-data.js': ('framework-data.js', 'text/javascript'),
+          '/framework.css': ('framework.css', 'text/css')}
 for name, mime in [('index.html', 'text/html'), ('styles.css', 'text/css'), ('app.js', 'text/javascript'),
                    ('evidence.js', 'text/javascript'), ('groups.js', 'text/javascript'), ('demo.js', 'text/javascript')]:
     ASSETS['/comparison/' + name] = ('comparison/' + name, mime)
@@ -62,14 +67,14 @@ class Handler(BaseHTTPRequestHandler):
         super().setup()
         self.connection.settimeout(5)
 
-    def send(self, status, body, mime, filename=None):
+    def send(self, status, body, mime, filename=None, map_page=False):
         self.send_response(status)
         self.send_header('Content-Type', mime + '; charset=utf-8')
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
+        self.send_header('Content-Security-Policy', ("default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" if map_page else "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"))
         if filename:
             self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
         self.end_headers()
@@ -91,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path in ASSETS:
             file, mime = ASSETS[path]
-            return self.send(200, (ROOT / file).read_bytes(), mime)
+            return self.send(200, (ROOT / file).read_bytes(), mime, map_page=(path == '/application-map.html'))
         if path == '/api/history':
             with closing(self.server.connect()) as con:
                 records = con.execute('SELECT saved_at, package FROM saved ORDER BY rowid DESC LIMIT 100').fetchall()

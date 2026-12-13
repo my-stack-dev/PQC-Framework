@@ -20,6 +20,21 @@ Open http://127.0.0.1:8765 in Chrome. No package installation, sign-in, Docker, 
 
 Use `comparison/index.html` directly in Chrome for the portable, no-server comparison view. This view does not persist history. If your browser restricts local script or SHA-256 support, use the server.
 
+## Interactive application map
+
+Open **Application map** from either app view, or open `application-map.html` directly in a browser without starting Python. Expand the flow cards and menu index to see what each control does and where the data stays.
+
+## Quantum framework
+
+Open **Framework** from the workspace, or open `framework.html` directly in a current browser with its adjacent files. The browser does not connect to entered endpoints. The 72-entry catalogue comes from the supplied repository map and does not load those repositories at runtime. Links to primary references open only on user action.
+
+- **Financial checklist:** three starter profiles (G7 guidance, FINMA guidance, EU DORA Article 6). It counts items you mark “Evidence recorded”; neither an unchecked item nor a non-applicability guess becomes a pass. Selections stay in this tab unless exported. This is not global regulatory coverage, a scope opinion, or certification.
+- **Normalized evidence:** one UTF-8 `pqc-endpoint-evidence-1` JSON report (up to 256 KiB), TLS or SSH. See `examples/ssh-synthetic.json` for exact fields. For TLS use an `https://` endpoint label and `protocol: "TLS"`; use `ssh://` and `protocol: "SSH"` for SSH. The report host, port and protocol must match. `offered_key_exchange`, `negotiated_key_exchange` and `cipher` accept `null` when unavailable. `peer_verification` is `verified`, `failed` or `unknown`, as reported by the source. Review looks at exact known labels, not advertised-only claims or unknown algorithms. Do not include raw packets or sensitive fields.
+- **OpenSSL brief TLS text:** tested against a labelled synthetic excerpt, not a vendor compatibility suite. Import a saved UTF-8 summary containing `CONNECTION ESTABLISHED`, `Protocol version: TLSv…`, optionally `Ciphersuite:` and `Negotiated TLS1.3 group:`. Supply capture time and tool version yourself, and match the endpoint label yourself. No identity check can be inferred from `Verification: OK` in the text; peer trust remains unknown. Do not import full transcripts or key material. Unrecognized output is not treated as proof. `examples/openssl-brief-synthetic.txt` uses `https://demo.example.invalid` as its demo label.
+- **Not supported directly:** native testssl.sh, SSLyze, ssh-audit or arbitrary OpenSSL output. Normalise the allowed non-secret fields in your existing approved workflow. The sealed TLS comparator remains separate and its original format works unchanged.
+
+`node --test test_framework.js` runs the framework rule tests. This framework reviews existing evidence only; the exact source, version and capture time are claims, not independently verified.
+
 ## Storage and limits
 
 This is a single-user local workspace. Do not forward its port or run it as a shared service. Snapshots are stored unencrypted in `workspace.sqlite3` next to `server.py`, unless you use `--database` with another writable file path. The gallery lists the latest 100 saved snapshots. To reset the gallery, stop the server and move the database to an archive or delete it yourself. Browser downloads are separate copies. Keep confidential inputs under your own access controls, and never import secrets, keys, tokens or raw certificate dumps.
